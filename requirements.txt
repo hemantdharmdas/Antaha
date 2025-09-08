@@ -27,14 +27,9 @@ pymysql==1.1.0
 # Production WSGI Server
 gunicorn==21.2.0
 
-# Additional SQLAlchemy dependencies
-SQLAlchemy==2.0.23
-
-# Cryptography
-cryptography==41.0.7
-
-# Flask signals
-blinker==1.6.3
-
-# Green threads
-greenlet==3.0.1
+# Remove these temporarily (they don't support Python 3.13):
+# Pillow==9.5.0          <- REMOVED
+# SQLAlchemy==2.0.23     <- REMOVED  
+# cryptography==41.0.7   <- REMOVED
+# blinker==1.6.3         <- REMOVED
+# greenlet==3.0.1        <- REMOVED (this was causing the error)
