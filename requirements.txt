@@ -27,6 +27,8 @@ pymysql==1.1.0
 # Production WSGI Server
 gunicorn==21.2.0
 
+pytz==2023.3
+
 # Remove these temporarily (they don't support Python 3.13):
 # Pillow==9.5.0          <- REMOVED
 # SQLAlchemy==2.0.23     <- REMOVED  
