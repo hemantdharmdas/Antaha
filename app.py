@@ -58,6 +58,8 @@ def create_app():
 
 # ... (all your existing code above) ...
 
+# At the end of your app.py, update this section:
+
 if __name__ == '__main__':
     app = create_app()
     with app.app_context():
@@ -65,5 +67,10 @@ if __name__ == '__main__':
         db.create_all()
     app.run(debug=True)
 
-# For Gunicorn deployment
+# For Gunicorn deployment - ADD DATABASE CREATION
 app = create_app()
+with app.app_context():
+    from models import db
+    db.create_all()  # This will create tables in production too
+
+
