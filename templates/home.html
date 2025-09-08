@@ -1,0 +1,147 @@
+<!-- templates/home.html -->
+{% extends "base.html" %}
+
+{% block title %}ANTAHA - Curated Collections{% endblock %}
+{% block description %}Discover handcrafted jewellery, refined clothing, and curated home accessories. Each piece celebrates modern elegance and timeless craftsmanship.{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero">
+    <div class="hero-media">
+        <img src="https://images.unsplash.com/photo-1469334031218-e382a71b716b?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2070&q=80" 
+     alt="Luxury boutique collection" 
+     class="hero-image"
+     loading="eager">
+    </div>
+    <div class="hero-content">
+        <div class="hero-text">
+            <h1 class="hero-title">Crafted for the Contemporary Life</h1>
+            <p class="hero-subtitle">Collections that honor tradition while embracing the future of conscious luxury.</p>
+            <a href="#collections" class="btn btn-primary hero-cta">Explore the Collection</a>
+        </div>
+    </div>
+</section>
+
+<!-- Category Panels -->
+<section class="category-panels" id="collections">
+    <div class="container">
+        <div class="panels-grid">
+            {% for category in categories %}
+            <div class="category-panel">
+                <a href="{{ url_for('main.category_view', slug=category.slug) }}" class="panel-link">
+                    <div class="panel-image">
+                        <img src="{{ category.image_url }}" 
+                             alt="{{ category.name }}" 
+                             loading="lazy">
+                        <div class="panel-overlay"></div>
+                    </div>
+                    <div class="panel-content">
+                        <h2 class="panel-title">{{ category.name }}</h2>
+                        <p class="panel-description">{{ category.description }}</p>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Featured Products -->
+<section class="featured-products">
+    <div class="container">
+        <div class="section-header">
+            <h2 class="section-title">Featured Pieces</h2>
+            <p class="section-subtitle">Handpicked selections that define our aesthetic vision.</p>
+        </div>
+        
+        <div class="product-carousel">
+            <div class="carousel-track" id="featured-carousel">
+                {% for product in featured_products %}
+                <div class="product-card">
+                    <a href="{{ url_for('main.product_detail', slug=product.slug) }}" class="product-link">
+                        <div class="product-image">
+                            {% set primary_image = product.images|selectattr("is_primary")|first or product.images|first %}
+                            {% if primary_image %}
+                            <img src="{{ primary_image.image_url }}" 
+                                 alt="{{ primary_image.alt_text or product.name }}"
+                                 loading="lazy">
+                            {% else %}
+                            <div style="width: 100%; height: 200px; background: var(--color-muted-bg); display: flex; align-items: center; justify-content: center; color: var(--color-muted);">
+                                No Image
+                            </div>
+                            {% endif %}
+                            <div class="product-overlay">
+                                <div class="product-actions">
+                                    <button class="btn btn-secondary quick-view-btn" 
+                                            data-product-id="{{ product.id }}">Quick View</button>
+                                    <button class="btn btn-primary add-to-cart-btn" 
+                                            data-product-id="{{ product.id }}">Add to Bag</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="product-info">
+                            <h3 class="product-name">{{ product.name }}</h3>
+                            {% if product.tagline %}
+                            <p class="product-tagline">{{ product.tagline }}</p>
+                            {% endif %}
+                            <p class="product-price">₹{{ "{:,.0f}".format(product.price) }}</p>
+                            {% if product.material %}
+                            <p class="product-material">{{ product.material }}</p>
+                            {% endif %}
+                        </div>
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <div class="carousel-controls">
+                <button class="carousel-btn carousel-prev" aria-label="Previous products">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <polyline points="15,18 9,12 15,6"></polyline>
+                    </svg>
+                </button>
+                <button class="carousel-btn carousel-next" aria-label="Next products">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <polyline points="9,18 15,12 9,6"></polyline>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Editorial Banner -->
+<section class="editorial-banner">
+    <div class="banner-image">
+        <img src="https://images.unsplash.com/photo-1509631179647-0177331693ae?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2068&q=80" 
+     alt="Campaign imagery" 
+     loading="lazy">
+    </div>
+    <div class="banner-content">
+        <div class="banner-text">
+            <h2 class="banner-title">The Art of Slow Living</h2>
+            <p class="banner-subtitle">A visual narrative exploring the intersection of craft and contemplation.</p>
+            <a href="#" class="btn btn-outline">Discover the Campaign</a>
+        </div>
+    </div>
+</section>
+
+<!-- Quick View Modal -->
+<div class="modal" id="quick-view-modal" role="dialog" aria-hidden="true" aria-labelledby="modal-title">
+    <div class="modal-overlay"></div>
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 id="modal-title">Quick View</h2>
+            <button class="modal-close" aria-label="Close modal">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+        <div class="modal-body" id="quick-view-content">
+            <!-- Content loaded dynamically -->
+        </div>
+    </div>
+</div>
+{% endblock %}

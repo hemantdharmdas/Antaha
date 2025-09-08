@@ -1,0 +1,70 @@
+<!-- templates/auth/my_orders.html -->
+{% extends "base.html" %}
+
+{% block title %}My Orders - ANTAHA{% endblock %}
+
+{% block content %}
+<div style="padding-top: 120px; padding-bottom: 60px;">
+    <div class="container" style="max-width: 900px;">
+        <h1 style="margin-bottom: 32px; text-align: center;">My Orders</h1>
+        
+        {% if orders %}
+        <div class="orders-list">
+            {% for order in orders %}
+            <div style="background: var(--color-muted-bg); border-radius: 8px; padding: 24px; margin-bottom: 24px; border: 1px solid var(--color-border);">
+                <div style="display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: start;">
+                    <div>
+                        <h3 style="margin: 0 0 8px 0; color: var(--color-text);">Order #{{ order.order_number }}</h3>
+                        <p style="margin: 0 0 8px 0; color: var(--color-muted); font-size: 14px;">
+                            <strong>Date:</strong> {{ order.created_at.strftime('%B %d, %Y at %I:%M %p') }}
+                        </p>
+                        <p style="margin: 0 0 8px 0; color: var(--color-muted); font-size: 14px;">
+                            <strong>Status:</strong> 
+                            <span style="background: var(--color-success); color: white; padding: 4px 8px; border-radius: 12px; font-size: 12px; text-transform: uppercase;">
+                                {{ order.status.title() }}
+                            </span>
+                        </p>
+                        <p style="margin: 0; color: var(--color-muted); font-size: 14px;">
+                            <strong>Items:</strong> {{ order.items|length }} item{% if order.items|length > 1 %}s{% endif %}
+                        </p>
+                    </div>
+                    
+                    <div style="text-align: right;">
+                        <p style="font-size: 20px; font-weight: 600; margin: 0 0 16px 0; color: var(--color-text);">
+                            ₹{{ "{:,.0f}".format(order.total_amount) }}
+                        </p>
+                        <a href="{{ url_for('auth.order_detail', order_id=order.id) }}" 
+                           class="btn btn-secondary" style="font-size: 14px;">View Details</a>
+                    </div>
+                </div>
+                
+                <!-- Order Items Preview -->
+                <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--color-border);">
+                    <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                        {% for item in order.items[:3] %}
+                        <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-muted);">
+                            <strong>{{ item.product.name }}</strong>
+                            <span>× {{ item.quantity }}</span>
+                        </div>
+                        {% endfor %}
+                        {% if order.items|length > 3 %}
+                        <div style="font-size: 13px; color: var(--color-muted);">
+                            +{{ order.items|length - 3 }} more item{% if order.items|length - 3 > 1 %}s{% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        {% else %}
+        <div style="text-align: center; padding: 64px 24px; color: var(--color-muted);">
+            <h3 style="margin-bottom: 16px; font-size: 24px;">No orders yet</h3>
+            <p style="margin-bottom: 24px; font-size: 16px;">When you place orders, they'll appear here.</p>
+            <a href="{{ url_for('main.home') }}" class="btn btn-primary">Start Shopping</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+
+{% block title %}Shopping Bag - ANTAHA{% endblock %}
+
+{% block content %}
+<div style="padding-top: 100px;">
+    <div class="container" style="max-width: 800px;">
+        <h1 style="text-align: center; margin-bottom: 48px;">Your Bag</h1>
+
+        {% if cart_items %}
+        <div class="cart-items">
+            {% for item in cart_items %}
+            <div class="cart-item" style="display: flex; gap: 16px; padding: 24px 0; border-bottom: 1px solid var(--color-border);" data-item-id="{{ item.id }}">
+                <div style="width: 80px; height: 100px; flex-shrink: 0;">
+                    {% set primary_image = item.product.images|selectattr("is_primary")|first or item.product.images|first %}
+                    {% if primary_image %}
+                    <img src="{{ primary_image.image_url }}" 
+                         alt="{{ item.product.name }}"
+                         style="width: 100%; height: 100%; object-fit: cover; border-radius: 4px;">
+                    {% endif %}
+                </div>
+                
+                <div style="flex: 1;">
+                    <h3 style="margin: 0 0 4px 0; font-size: 16px;">{{ item.product.name }}</h3>
+                    {% if item.selected_size %}<p style="margin: 0; font-size: 13px; color: var(--color-muted);">Size: {{ item.selected_size }}</p>{% endif %}
+                    {% if item.selected_color %}<p style="margin: 0; font-size: 13px; color: var(--color-muted);">Color: {{ item.selected_color }}</p>{% endif %}
+                    <p style="margin: 8px 0 0 0; font-weight: 600;">₹{{ "{:,.0f}".format(item.product.price) }}</p>
+                    
+                    <!-- Quantity Controls -->
+                    <div style="display: flex; align-items: center; gap: 8px; margin-top: 12px;">
+                        <span style="font-size: 14px;">Qty:</span>
+                        <button type="button" class="quantity-btn" data-action="decrement" data-item-id="{{ item.id }}" 
+                                style="width: 30px; height: 30px; border: 1px solid var(--color-border); background: white; cursor: pointer; font-size: 14px; font-weight: bold;">−</button>
+                        <span class="quantity-display" style="min-width: 30px; text-align: center; font-size: 14px; font-weight: 500;">{{ item.quantity }}</span>
+                        <button type="button" class="quantity-btn" data-action="increment" data-item-id="{{ item.id }}" 
+                                style="width: 30px; height: 30px; border: 1px solid var(--color-border); background: white; cursor: pointer; font-size: 14px; font-weight: bold;">+</button>
+                        
+                        <button type="button" class="remove-item-btn" data-item-id="{{ item.id }}" 
+                                style="margin-left: 16px; background: none; border: none; color: var(--color-error); cursor: pointer; font-size: 12px; text-decoration: underline;">Remove</button>
+                    </div>
+                </div>
+                
+                <div style="text-align: right;">
+                    <p class="line-total" style="margin: 0; font-weight: 600;">₹{{ "{:,.0f}".format(item.line_total) }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- ⭐ NEW: Apply Coupon Section -->
+        {% if current_user.is_authenticated %}
+        <form action="{{ url_for('main.apply_coupon') }}" method="post" style="margin-top: 32px; padding: 16px; background: var(--color-muted-bg); border-radius: 4px;">
+            <label for="coupon_code" style="display: block; margin-bottom: 8px; font-weight: 500;">Apply Coupon</label>
+            <div style="display: flex; gap: 8px;">
+                <input type="text" id="coupon_code" name="coupon_code" placeholder="Enter coupon code" style="flex: 1; padding: 10px; border: 1px solid var(--color-border); border-radius: 4px;">
+                <button type="submit" class="btn btn-primary" style="padding: 10px 16px;">Apply</button>
+            </div>
+            <p style="margin: 8px 0 0 0; font-size: 14px; color: var(--color-muted);">
+                <a href="{{ url_for('main.coupons') }}" style="color: var(--color-accent);">View available coupons →</a>
+            </p>
+        </form>
+        {% endif %}
+
+        <!-- ⭐ NEW: Display Applied Coupon -->
+        {% if session.applied_coupon %}
+        <div style="margin-top: 16px; padding: 12px; background: #e8f5e8; border-radius: 4px; border-left: 4px solid var(--color-success);">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <p style="margin: 0; font-weight: 500; color: var(--color-success);">
+                        Coupon "{{ session.applied_coupon.code }}" Applied!
+                    </p>
+                    {% if session.applied_coupon.description %}
+                    <p style="margin: 0; font-size: 14px; color: var(--color-muted);">
+                        {{ session.applied_coupon.description }}
+                    </p>
+                    {% endif %}
+                </div>
+                <div style="text-align: right;">
+                    <p style="margin: 0; font-weight: bold; color: var(--color-success);">
+                        -₹{{ "{:,.0f}".format(session.applied_coupon.discount) }}
+                    </p>
+                    <form action="{{ url_for('main.remove_coupon') }}" method="post" style="margin-top: 4px;">
+                        <button type="submit" style="background: none; border: none; color: var(--color-error); font-size: 12px; cursor: pointer; text-decoration: underline;">Remove</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- ⭐ UPDATED: Enhanced Cart Summary with Discount -->
+        <div style="margin-top: 32px; padding: 24px; background: var(--color-muted-bg); border-radius: 4px;">
+            <div style="margin-bottom: 16px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                    <span>Subtotal:</span>
+                    <span>₹{{ "{:,.0f}".format(total) }}</span>
+                </div>
+                
+                {% if session.applied_coupon %}
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px; color: var(--color-success);">
+                    <span>Discount:</span>
+                    <span>-₹{{ "{:,.0f}".format(session.applied_coupon.discount) }}</span>
+                </div>
+                {% endif %}
+                
+                <div style="display: flex; justify-content: space-between; font-size: 18px; font-weight: 600; padding-top: 8px; border-top: 1px solid var(--color-border);">
+                    <span>Total:</span>
+                    <span id="cart-total">
+                        {% if session.applied_coupon %}
+                        ₹{{ "{:,.0f}".format(total - session.applied_coupon.discount) }}
+                        {% else %}
+                        ₹{{ "{:,.0f}".format(total) }}
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+            
+            {% if current_user.is_authenticated %}
+            <a href="{{ url_for('main.checkout') }}" class="btn btn-primary" style="width: 100%;">Proceed to Checkout</a>
+            {% else %}
+            <a href="{{ url_for('auth.login') }}" class="btn btn-primary" style="width: 100%;">Sign In to Checkout</a>
+            {% endif %}
+        </div>
+
+        {% else %}
+        <div style="text-align: center; padding: 64px 0; color: var(--color-muted);">
+            <h3>Your bag is empty</h3>
+            <p>Discover our collections.</p>
+            <a href="{{ url_for('main.home') }}" class="btn btn-primary" style="margin-top: 16px;">Continue Shopping</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Quantity increment/decrement functionality
+    document.querySelectorAll('.quantity-btn').forEach(button => {
+        button.addEventListener('click', async function() {
+            const action = this.dataset.action;
+            const itemId = this.dataset.itemId;
+            const cartItem = document.querySelector(`[data-item-id="${itemId}"]`);
+            const quantityDisplay = cartItem.querySelector('.quantity-display');
+            const lineTotal = cartItem.querySelector('.line-total');
+            
+            let currentQuantity = parseInt(quantityDisplay.textContent);
+            
+            if (action === 'increment') {
+                currentQuantity++;
+            } else if (action === 'decrement' && currentQuantity > 1) {
+                currentQuantity--;
+            } else {
+                return;
+            }
+            
+            try {
+                const response = await fetch('/update-cart-item', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        item_id: itemId,
+                        quantity: currentQuantity
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    quantityDisplay.textContent = currentQuantity;
+                    lineTotal.textContent = `₹${result.line_total.toLocaleString()}`;
+                    document.getElementById('cart-total').textContent = `₹${result.cart_total.toLocaleString()}`;
+                    
+                    const cartCount = document.getElementById('cart-count');
+                    if (cartCount) {
+                        cartCount.textContent = result.cart_count;
+                    }
+                } else {
+                    alert('Failed to update quantity. Please try again.');
+                }
+            } catch (error) {
+                console.error('Error updating quantity:', error);
+                alert('Failed to update quantity. Please try again.');
+            }
+        });
+    });
+    
+    // Remove item functionality
+    document.querySelectorAll('.remove-item-btn').forEach(button => {
+        button.addEventListener('click', async function() {
+            const itemId = this.dataset.itemId;
+            
+            if (!confirm('Are you sure you want to remove this item from your bag?')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch('/remove-from-cart', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        item_id: itemId
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    const cartItem = document.querySelector(`[data-item-id="${itemId}"]`);
+                    cartItem.remove();
+                    
+                    document.getElementById('cart-total').textContent = `₹${result.cart_total.toLocaleString()}`;
+                    
+                    const cartCount = document.getElementById('cart-count');
+                    if (cartCount) {
+                        cartCount.textContent = result.cart_count;
+                    }
+                    
+                    if (result.cart_count === 0) {
+                        location.reload();
+                    }
+                } else {
+                    alert('Failed to remove item. Please try again.');
+                }
+            } catch (error) {
+                console.error('Error removing item:', error);
+                alert('Failed to remove item. Please try again.');
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

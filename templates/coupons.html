@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}My Coupons - ANTAHA{% endblock %}
+
+{% block content %}
+<div style="padding-top: 120px; padding-bottom: 60px;">
+    <div class="container" style="max-width: 800px;">
+        <h1 style="margin-bottom: 40px; text-align: center;">My Coupons</h1>
+        
+        {% if coupons %}
+        <div class="coupons-list">
+            {% for coupon in coupons %}
+            <div style="background: linear-gradient(135deg, var(--color-accent), #b8941f); padding: 20px; border-radius: 12px; margin-bottom: 16px; color: white; position: relative; overflow: hidden;">
+                <div style="position: absolute; right: -10px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; background: white; border-radius: 50%;"></div>
+                <div style="position: absolute; left: -10px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; background: white; border-radius: 50%;"></div>
+                
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h3 style="margin: 0 0 8px 0; font-size: 24px; font-weight: bold;">{{ coupon.code }}</h3>
+                        <p style="margin: 0 0 8px 0; opacity: 0.9;">{{ coupon.description }}</p>
+                        <p style="margin: 0; font-size: 18px; font-weight: bold;">Save ₹{{ "{:,.0f}".format(coupon.discount_amount) }}</p>
+                    </div>
+                    <div style="text-align: right;">
+                        {% if coupon.expires_at %}
+                        <p style="margin: 0; font-size: 12px; opacity: 0.8;">Expires: {{ coupon.expires_at | to_ist }}</p>
+                        {% endif %}
+                        <form action="{{ url_for('main.apply_coupon') }}" method="post" style="margin-top: 8px;">
+                            <input type="hidden" name="coupon_code" value="{{ coupon.code }}">
+                            <button type="submit" style="background: white; color: var(--color-accent); border: none; padding: 8px 16px; border-radius: 4px; font-weight: bold; cursor: pointer;">Use Now</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 48px; background: var(--color-muted-bg); border-radius: 8px;">
+            <h3>No coupons available</h3>
+            <p>Check back soon for exclusive offers!</p>
+            <a href="{{ url_for('main.home') }}" class="btn btn-primary" style="margin-top: 16px;">Continue Shopping</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
