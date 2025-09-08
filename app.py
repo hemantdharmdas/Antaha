@@ -59,28 +59,16 @@ def create_app():
 
 
 def initialize_data():
-    """Create categories and link existing products to them"""
+    """Create categories and link ALL existing products to them"""
     from models import Category, Product, db
     
     try:
         # Create categories if they don't exist
         if Category.query.count() == 0:
             categories = [
-                Category(
-                    name='Jewellery', 
-                    slug='jewellery', 
-                    description='Exquisite luxury jewelry collection crafted with precision'
-                ),
-                Category(
-                    name='Clothing', 
-                    slug='clothing', 
-                    description='Premium fashion apparel for the discerning individual'
-                ),
-                Category(
-                    name='Home Accessories', 
-                    slug='home-accessories', 
-                    description='Elegant home decor and accessories for sophisticated living'
-                )
+                Category(name='Jewellery', slug='jewellery', description='Exquisite luxury jewelry collection crafted with precision'),
+                Category(name='Clothing', slug='clothing', description='Premium fashion apparel for the discerning individual'),
+                Category(name='Home Accessories', slug='home-accessories', description='Elegant home decor and accessories for sophisticated living')
             ]
             
             for category in categories:
@@ -93,47 +81,47 @@ def initialize_data():
         clothing_cat = Category.query.filter_by(slug='clothing').first()
         home_cat = Category.query.filter_by(slug='home-accessories').first()
         
-        # Link products without category_id to categories
-        products_without_category = Product.query.filter_by(category_id=None).all()
+        # FORCE link ALL products to categories (not just those with category_id=None)
+        all_products = Product.query.all()
         
-        if products_without_category:
-            for i, product in enumerate(products_without_category):
-                # Assign products to categories in rotation
-                if i % 3 == 0 and jewellery_cat:
+        if all_products:
+            for i, product in enumerate(all_products):
+                # Assign products to categories based on names first, then rotation
+                product_name_lower = product.name.lower() if product.name else ''
+                
+                if any(keyword in product_name_lower for keyword in ['ring', 'necklace', 'earring', 'stud', 'jewelry', 'jewellery']):
                     product.category_id = jewellery_cat.id
-                elif i % 3 == 1 and clothing_cat:
+                elif any(keyword in product_name_lower for keyword in ['coat', 'blouse', 'dress', 'shirt', 'clothing']):
                     product.category_id = clothing_cat.id
-                elif home_cat:
-                    product.category_id = home_cat.id
+                else:
+                    # Round-robin assignment for remaining products
+                    if i % 3 == 0 and jewellery_cat:
+                        product.category_id = jewellery_cat.id
+                    elif i % 3 == 1 and clothing_cat:
+                        product.category_id = clothing_cat.id
+                    elif home_cat:
+                        product.category_id = home_cat.id
+                
+                # Mark some products as featured
+                if i < 4:
+                    product.is_featured = True
             
             db.session.commit()
-            print(f"✅ Linked {len(products_without_category)} products to categories!")
+            print(f"✅ Updated {len(all_products)} products with categories!")
         
-        # Mark some products as featured for homepage
-        all_products = Product.query.all()
-        featured_count = 0
-        
-        for product in all_products:
-            if not product.is_featured and featured_count < 4:
-                product.is_featured = True
-                featured_count += 1
-        
-        if featured_count > 0:
-            db.session.commit()
-            print(f"✅ Marked {featured_count} products as featured!")
-        
-        # Print current status
+        # Print status
         for cat in [jewellery_cat, clothing_cat, home_cat]:
             if cat:
                 count = Product.query.filter_by(category_id=cat.id).count()
                 print(f"✅ {cat.name}: {count} products")
         
-        featured_products_count = Product.query.filter_by(is_featured=True).count()
-        print(f"✅ Featured products: {featured_products_count}")
+        featured_count = Product.query.filter_by(is_featured=True).count()
+        print(f"✅ Featured products: {featured_count}")
                 
     except Exception as e:
         print(f"❌ Error initializing data: {e}")
         db.session.rollback()
+
 
 
 if __name__ == '__main__':
