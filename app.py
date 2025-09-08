@@ -1,8 +1,9 @@
-# app.py (Updated with custom filter)
+# app.py (Complete corrected version)
 from flask import Flask
 from flask_login import LoginManager
 import os
 import json
+
 
 def create_app():
     app = Flask(__name__)
@@ -56,21 +57,56 @@ def create_app():
 
     return app
 
-# ... (all your existing code above) ...
 
-# At the end of your app.py, update this section:
+def initialize_data():
+    """Create initial categories and sample data if they don't exist"""
+    from models import Category, Product, ProductImage, db
+    
+    try:
+        # Check if categories exist, if not create them
+        if Category.query.count() == 0:
+            categories = [
+                Category(
+                    name='Jewellery',
+                    slug='jewellery',
+                    description='Exquisite luxury jewelry collection crafted with precision'
+                ),
+                Category(
+                    name='Clothing',
+                    slug='clothing',
+                    description='Premium fashion apparel for the discerning individual'
+                ),
+                Category(
+                    name='Home Accessories',
+                    slug='home-accessories',
+                    description='Elegant home decor and accessories for sophisticated living'
+                )
+            ]
+            
+            for category in categories:
+                db.session.add(category)
+            
+            db.session.commit()
+            print("✅ Categories created successfully!")
+        else:
+            print("✅ Categories already exist")
+            
+    except Exception as e:
+        print(f"❌ Error creating categories: {e}")
+        db.session.rollback()
+
 
 if __name__ == '__main__':
     app = create_app()
     with app.app_context():
         from models import db
         db.create_all()
+        initialize_data()  # Create categories for local development
     app.run(debug=True)
 
-# For Gunicorn deployment - ADD DATABASE CREATION
+# For Gunicorn deployment
 app = create_app()
 with app.app_context():
     from models import db
-    db.create_all()  # This will create tables in production too
-
-
+    db.create_all()
+    initialize_data()  # Create categories for production deployment
