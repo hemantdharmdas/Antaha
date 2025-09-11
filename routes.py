@@ -605,3 +605,43 @@ def remove_coupon():
     flash('Coupon removed.', 'info')
     return redirect(url_for('main.cart'))
 
+@admin.route('/view-users')
+def view_users():
+    """View all registered users"""
+    from models import User
+    users = User.query.all()
+    user_data = []
+    for user in users:
+        user_data.append({
+            'id': user.id,
+            'username': user.username,
+            'email': user.email,
+            'created_at': user.created_at,
+            'is_active': user.is_active
+        })
+    return render_template('admin/users.html', users=user_data)
+
+@admin.route('/view-orders')
+def view_orders():
+    """View all orders"""
+    from models import Order
+    orders = Order.query.all()
+    return render_template('admin/orders.html', orders=orders)
+
+@admin.route('/database-stats')
+def database_stats():
+    """Show database statistics"""
+    from models import User, Product, Order, Category
+    stats = {
+        'total_users': User.query.count(),
+        'total_products': Product.query.count(),
+        'total_orders': Order.query.count(),
+        'total_categories': Category.query.count(),
+    }
+    return f"""
+    <h2>Antaha Database Stats</h2>
+    <p>Total Users: {stats['total_users']}</p>
+    <p>Total Products: {stats['total_products']}</p>
+    <p>Total Orders: {stats['total_orders']}</p>
+    <p>Total Categories: {stats['total_categories']}</p>
+    """
