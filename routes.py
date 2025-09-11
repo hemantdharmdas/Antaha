@@ -1,11 +1,10 @@
-# routes.py (Complete version with cart quantity controls)
+# routes.py (Complete version with database stats)
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, session
 from flask_login import login_required, current_user, login_user, logout_user
 from werkzeug.security import generate_password_hash, check_password_hash
 import json
 from datetime import datetime
 import uuid
-
 
 # Create blueprints
 main = Blueprint('main', __name__)
@@ -16,13 +15,10 @@ admin = Blueprint('admin', __name__)
 # MAIN ROUTES
 # ============================================================================
 
-# In routes.py, add this to the MAIN ROUTES section:
-
 @main.route('/favicon.ico')
 def favicon():
     from flask import current_app
     return current_app.send_static_file('favicon.ico')
-
 
 @main.route('/')
 def home():
@@ -127,7 +123,7 @@ def add_to_cart():
         
         db.session.commit()
         
-        # ⭐ CALCULATE UPDATED CART COUNT
+        # Calculate updated cart count
         cart_count = sum(item.quantity for item in CartItem.query.filter_by(user_id=current_user.id).all())
         
     else:
@@ -141,14 +137,14 @@ def add_to_cart():
         })
         session['cart_items'] = cart_items
         
-        # ⭐ CALCULATE UPDATED CART COUNT FROM SESSION
+        # Calculate updated cart count from session
         cart_count = sum(item['quantity'] for item in cart_items)
     
-    # ⭐ RETURN THE UPDATED CART COUNT
+    # Return the updated cart count
     return jsonify({
         'success': True, 
         'message': 'Added to bag',
-        'cart_count': cart_count  # This is crucial!
+        'cart_count': cart_count
     })
 
 @main.route('/cart')
@@ -187,7 +183,6 @@ def cart():
     
     return render_template('cart.html', cart_items=cart_items, total=total)
 
-# NEW ROUTES FOR CART QUANTITY MANAGEMENT
 @main.route('/update-cart-item', methods=['POST'])
 def update_cart_item():
     from models import CartItem, db
@@ -360,11 +355,6 @@ def place_order():
         CartItem.query.filter_by(user_id=current_user.id).delete()
         
         db.session.commit()
-        
-        # Simulate sending confirmation email
-        print(f"ORDER CONFIRMATION EMAIL SENT TO {current_user.email}")
-        print(f"Order Number: {order_number}")
-        print(f"Total: ₹{total:,.2f}")
         
         flash(f'Thank you. Your order {order_number} has been placed.', 'success')
         return redirect(url_for('main.order_confirmation', order_number=order_number))
@@ -543,105 +533,64 @@ def dashboard():
                          total_users=total_users,
                          recent_orders=recent_orders)
 
-
-@main.route('/coupons')
-@login_required
-def coupons():
-    from models import UserCoupon, Coupon
-    user_coupons = UserCoupon.query.filter_by(user_id=current_user.id, used=False).all()
-    available_coupons = []
-    
-    for uc in user_coupons:
-        coupon = Coupon.query.get(uc.coupon_id)
-        if coupon and coupon.is_active and (not coupon.expires_at or coupon.expires_at > datetime.utcnow()):
-            available_coupons.append(coupon)
-    
-    return render_template('coupons.html', coupons=available_coupons)
-
-@main.route('/apply-coupon', methods=['POST'])
-@login_required
-def apply_coupon():
-    from models import Coupon, UserCoupon, CartItem, db
-    
-    coupon_code = request.form.get('coupon_code', '').strip().upper()
-    coupon = Coupon.query.filter_by(code=coupon_code).first()
-    
-    if not coupon or not coupon.is_active or (coupon.expires_at and coupon.expires_at < datetime.utcnow()):
-        flash('Invalid or expired coupon.', 'error')
-        return redirect(url_for('main.cart'))
-    
-    user_coupon = UserCoupon.query.filter_by(user_id=current_user.id, coupon_id=coupon.id).first()
-    if not user_coupon or user_coupon.used:
-        flash('Coupon already used or not available.', 'error')
-        return redirect(url_for('main.cart'))
-    
-    # Calculate cart subtotal
-    cart_items = CartItem.query.filter_by(user_id=current_user.id).all()
-    subtotal = sum(item.product.price * item.quantity for item in cart_items)
-    
-    # Apply discount
-    discount = coupon.discount_amount
-    new_total = max(subtotal - discount, 0)
-    
-    # Mark as used
-    user_coupon.used = True
-    user_coupon.used_at = datetime.utcnow()
-    db.session.commit()
-    
-    # Store applied coupon in session
-    session['applied_coupon'] = {
-        'code': coupon.code,
-        'discount': discount,
-        'description': coupon.description
-    }
-    
-    flash(f'Coupon "{coupon.code}" applied! You saved ₹{discount:,.0f}.', 'success')
-    return redirect(url_for('main.cart'))
-
-@main.route('/remove-coupon', methods=['POST'])
-@login_required
-def remove_coupon():
-    session.pop('applied_coupon', None)
-    flash('Coupon removed.', 'info')
-    return redirect(url_for('main.cart'))
-
-@admin.route('/view-users')
-def view_users():
-    """View all registered users"""
-    from models import User
-    users = User.query.all()
-    user_data = []
-    for user in users:
-        user_data.append({
-            'id': user.id,
-            'username': user.username,
-            'email': user.email,
-            'created_at': user.created_at,
-            'is_active': user.is_active
-        })
-    return render_template('admin/users.html', users=user_data)
-
-@admin.route('/view-orders')
-def view_orders():
-    """View all orders"""
-    from models import Order
-    orders = Order.query.all()
-    return render_template('admin/orders.html', orders=orders)
-
 @admin.route('/database-stats')
 def database_stats():
     """Show database statistics"""
     from models import User, Product, Order, Category
-    stats = {
-        'total_users': User.query.count(),
-        'total_products': Product.query.count(),
-        'total_orders': Order.query.count(),
-        'total_categories': Category.query.count(),
-    }
-    return f"""
-    <h2>Antaha Database Stats</h2>
-    <p>Total Users: {stats['total_users']}</p>
-    <p>Total Products: {stats['total_products']}</p>
-    <p>Total Orders: {stats['total_orders']}</p>
-    <p>Total Categories: {stats['total_categories']}</p>
-    """
+    
+    try:
+        stats = {
+            'total_users': User.query.count(),
+            'total_products': Product.query.count(),
+            'total_orders': Order.query.count(),
+            'total_categories': Category.query.count(),
+        }
+        
+        html = """
+        <html>
+        <head>
+            <title>Antaha Database Stats</title>
+            <style>
+                body { font-family: Arial, sans-serif; margin: 40px; background: #f5f5f5; }
+                .container { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+                .stat { background: #007bff; color: white; padding: 20px; margin: 15px 0; border-radius: 5px; text-align: center; }
+                .stat h3 { margin: 0; font-size: 2em; }
+                .stat p { margin: 5px 0 0 0; font-size: 1.1em; }
+                h1 { color: #333; text-align: center; margin-bottom: 30px; }
+                .back-link { display: block; text-align: center; margin-top: 30px; color: #007bff; text-decoration: none; }
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <h1>📊 Antaha Database Statistics</h1>
+                
+                <div class="stat">
+                    <h3>{}</h3>
+                    <p>Total Users Registered</p>
+                </div>
+                
+                <div class="stat">
+                    <h3>{}</h3>
+                    <p>Total Products</p>
+                </div>
+                
+                <div class="stat">
+                    <h3>{}</h3>
+                    <p>Total Orders Placed</p>
+                </div>
+                
+                <div class="stat">
+                    <h3>{}</h3>
+                    <p>Total Categories</p>
+                </div>
+                
+                <a href="/" class="back-link">← Back to Homepage</a>
+            </div>
+        </body>
+        </html>
+        """.format(stats['total_users'], stats['total_products'], stats['total_orders'], stats['total_categories'])
+        
+        return html
+        
+    except Exception as e:
+        return f"<h2>Database Error</h2><p>Error: {str(e)}</p>"
